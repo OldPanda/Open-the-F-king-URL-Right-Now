@@ -39,6 +39,22 @@ test('generated userscript redirects synchronously without jQuery while preservi
   assert.equal(fixture.dom.window.jQuery, fixture.$);
 });
 
+test('generated userscript redirects Google url links at document start', (t) => {
+  const target = 'https://example.com/path?value=a%26b&next=two#section';
+  const fixture = browser(
+    `https://www.google.com/url?sa=t&url=${encodeURIComponent(target)}&source=web`,
+  );
+  t.after(() => fixture.dom.window.close());
+  assert.match(bundle.split('// ==/UserScript==')[0], /^\/\/ @match\s+https:\/\/www\.google\.com\/url\?\*$/m);
+  vm.runInNewContext(bundle, {
+    window: fixture.context.window,
+    document: fixture.context.document,
+    URL,
+    console,
+  });
+  assert.deepEqual(fixture.navigations, [target]);
+});
+
 test('generated userscript performs WeChat DOM updates', async (t) => {
   const fixture = browser('https://mp.weixin.qq.com/s/article', '<div id="js_content"><section>https://example.com/123.</section></div>');
   t.after(() => fixture.dom.window.close());
