@@ -1,14 +1,29 @@
 # Open-the-F-king-URL-Right-Now
+
 自动跳转某些网站不希望用户直达的外链。
 
 这个仓库是油猴插件 [Open the F**king URL Right Now](https://greasyfork.org/zh-CN/scripts/412612-open-the-f-king-url-right-now) 的源码。
 
+## 目录
+
+- [简介](#简介)
+- [安装](#安装)
+- [项目结构](#项目结构)
+- [开发](#开发)
+- [添加站点支持](#添加站点支持)
+- [QQ 中转页参数边界](#qq-中转页参数边界)
+- [2libra 站内外链确认](#2libra-站内外链确认)
+- [Star History](#star-history)
+
 ## 简介
-很多时候，在网上读到一篇好文章，我们被作者思想的深度，逻辑论证的缜密，内容的旁征博引所折服，这时我们往往也想去作者给出的相关链接上看看是怎样的奇文给了作者启发，写出了这样一篇振聋发聩的好文，于是点击链接，但是很多时候会突然跳出来一行字，要用户手动复制该链接贴到地址栏访问才行，被网站这样一折腾，刚刚提起来的求知欲一下子烟消云散了。
 
-一次两次也倒罢了，但最近此风甚长，还有愈演愈烈之势，好好的超链接变成了一个个的『超不链接』，其他网站为了留存用户，延长用户停留时间，不惜以暴制暴，进行恶性竞争，结果就是互联网的用户体验变成了各大公司利益的牺牲品，在夹缝中艰难地生存，昔日的信息高速公路上就这样被人为地挖了许多坑。
+很多时候，在网上读到一篇好文章，我们会被作者思想的深度、逻辑论证的缜密和内容的旁征博引所折服。这时，我们往往也想去作者给出的相关链接上看看，是怎样的奇文给了作者启发，写出了这样一篇振聋发聩的好文。
 
-为了把互联网体验变回我们熟悉的样子，为了让超链接能痛快地把用户送到终点，就写了这样一个简单的脚本，欢迎大家试用！
+于是点击链接。但很多时候，页面会突然跳出一行字，要求用户手动复制链接、再粘贴到地址栏访问。被网站这样一折腾，刚刚提起来的求知欲一下子就烟消云散了。
+
+一次两次也倒罢了，但最近此风甚长，还有愈演愈烈之势。好好的超链接变成了一个个的“超不链接”。其他网站为了留存用户、延长停留时间，不惜以暴制暴，进行恶性竞争，结果就是互联网的用户体验变成了各大公司利益的牺牲品，在夹缝中艰难地生存，昔日的信息高速公路上就这样被人为地挖了许多坑。
+
+为了把互联网体验变回我们熟悉的样子，为了让超链接能痛快地把用户送到终点，就写了这样一个简单的脚本。欢迎大家试用。
 
 ## 安装
 
@@ -44,16 +59,20 @@ userscript.js               # 提交到仓库的安装产物，由构建生成
 
 需要 Node.js 22.8 或更新版本及 npm。
 
-```sh
+```bash
 npm ci
 npm test
 npm run build
 npm run check
 ```
 
-修改 `src/` 下的源码，运行 `npm run build` 后将源码和生成的 `userscript.js` 一起提交。根目录的安装文件路径保持不变，请勿直接编辑生成文件。脚本在 `document-start` 启动，无运行时外部依赖。带 `param` 的查询参数规则及标记 `runAt: 'start'` 的纯 URL 自定义规则立即执行；依赖页面内容的规则在 `DOMContentLoaded` 后通过定时任务执行，让站点自身的就绪监听和微任务先初始化页面对象（晚注入时通过 Navigation Timing 区分就绪事件是否已触发；无法确认时等待事件或 complete 状态，同样异步执行）。新增自定义规则默认等待 DOM，仅在完全不读取页面内容时标记提前执行。npm 中的 jQuery 和 jsdom 仅用于测试，包括模拟站点自身的点击处理器。
+修改 `src/` 下的源码后，运行 `npm run build`，再将源码和生成的 `userscript.js` 一起提交。根目录的安装文件路径保持不变，请勿直接编辑生成文件。
 
-这能消除可避免的页面就绪等待和外部依赖加载，但不能消除中转页网络请求、浏览器和脚本管理器自身的注入延迟；需要从页面文字提取目标的规则仍需等待 DOM。
+脚本在 `document-start` 启动，无运行时外部依赖。带 `param` 的查询参数规则及标记 `runAt: 'start'` 的纯 URL 自定义规则立即执行；依赖页面内容的规则在 `DOMContentLoaded` 后通过定时任务执行，让站点自身的就绪监听和微任务先初始化页面对象。
+
+晚注入时，脚本通过 Navigation Timing 区分就绪事件是否已触发；无法确认时，等待事件或 `complete` 状态，同样异步执行。新增自定义规则默认等待 DOM，仅在完全不读取页面内容时标记提前执行。npm 中的 jQuery 和 jsdom 仅用于测试，包括模拟站点自身的点击处理器。
+
+这能消除可避免的页面就绪等待和外部依赖加载，但不能消除中转页网络请求、浏览器和脚本管理器自身的注入延迟。需要从页面文字提取目标的规则，仍需等待 DOM。
 
 `npm run check` 运行所有测试、检查覆盖率，并确认安装产物与源码一致；产物过期时会失败，不会覆盖文件。`npm run test:coverage` 只统计 `src/**/*.js` 的覆盖率，要求整体行覆盖率、分支覆盖率和函数覆盖率均达到 95%，任何一项不足都会返回非零退出码。CI 使用相同的覆盖率检查及构建一致性检查。测试不访问真实站点，所有导航及新窗口操作均通过记录调用验证。
 
@@ -66,7 +85,7 @@ npm run check
 
 发布时同步修改 `package.json` 和 `src/userscript.meta.txt` 的版本号，再重新构建。构建会检查两个版本是否一致。
 
-### QQ 中转页参数边界
+## QQ 中转页参数边界
 
 `c.pc.qq.com` 的 `ios.html`、`pc.html` 和 `android.html` 支持两种 `url=` 格式：
 
@@ -75,6 +94,18 @@ npm run check
 
 目标地址的尾斜杠保持原样；不会按域名或路径猜测删除，以免改变合法地址。
 
-### 2libra 站内外链确认
+## 2libra 站内外链确认
 
-`2libra.com` 的帖子与评论直接使用目标地址作为 `href`，由页面点击事件弹出站外链接确认框。脚本在捕获阶段阻止外部 HTTP(S) 链接进入该处理，保留浏览器原生打开行为以及链接的查询参数、片段、`target` 和 `rel`。委托监听也适用于动态加载的评论和站内切换后的内容；站内链接及非 HTTP(S) 链接仍交给页面处理。
+`2libra.com` 的帖子与评论直接使用目标地址作为 `href`，由页面点击事件弹出站外链接确认框。脚本在捕获阶段阻止外部 HTTP(S) 链接进入该处理，保留浏览器原生打开行为以及链接的查询参数、片段、`target` 和 `rel`。
+
+委托监听也适用于动态加载的评论和站内切换后的内容；站内链接及非 HTTP(S) 链接仍交给页面处理。
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=oldpanda%2Fopen-the-f-king-url-right-now&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=oldpanda/open-the-f-king-url-right-now&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=oldpanda/open-the-f-king-url-right-now&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=oldpanda/open-the-f-king-url-right-now&type=date&legend=top-left" />
+ </picture>
+</a>
