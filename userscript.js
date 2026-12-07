@@ -34,6 +34,7 @@
 // @match          https://gamebanana.com/linkfilter?*url=*
 // @match          https://game.bilibili.com/linkfilter/?*url=*
 // @match          https://gitee.com/link?*target=*
+// @match          https://help.aliyun.com/*
 // @match          https://hd.nowcoder.com/link.html?*target=*
 // @match          https://hellogithub.com/periodical/statistics/click?*target=*
 // @match          https://jump2.bdimg.com/safecheck/index?*url=*
@@ -97,7 +98,7 @@
 // @match          https://www.youtube.com/redirect?*
 // @match          https://wx.mail.qq.com/xmspamcheck/xmsafejump?*
 // @exclude        https://mp.weixin.qq.com/cgi-bin/*
-// @version        2.2.0
+// @version        2.2.2
 // @run-at         document-start
 // @namespace      https://old-panda.com/
 // @license        GPLv3 License
@@ -238,6 +239,7 @@
     { id: "gitcode", host: "link.gitcode.com", path: "/", param: "target" },
     { id: "gitee", host: "gitee.com", path: "/link", param: "target" },
     { id: "google", host: "www.google.com", path: "/url", param: "q" },
+    { id: "google_url", host: "www.google.com", path: "/url", param: "url" },
     { id: "hellogithub", host: "hellogithub.com", path: "/periodical/statistics/click", param: "target" },
     { id: "himcbbs", host: "api.himcbbs.com", path: "/refer/", param: "url" },
     { id: "infoq", host: ["xie.infoq.cn", "www.infoq.cn"], path: "/link", param: "target" },
@@ -326,14 +328,19 @@
     for (const link of document.querySelectorAll("a[href]")) {
       if (!/^https?:/.test(link.href) || new URL(link.href).host === url.host) continue;
       link.addEventListener("click", () => {
-        window2.open(link.href, "_blank");
+        const target = normalizeDestination(link.href);
+        if (!target) return;
+        window2.open(target, "_blank", "noopener");
         if (typeof window2.hideMenu === "function") window2.hideMenu("fwin_dialog", "dialog");
       });
     }
   }
   function enableNgaLinks({ window: window2 }) {
     if (!window2.ubbcode) return false;
-    window2.ubbcode.showUrlAlert = (...args) => window2.open(args[1].href);
+    window2.ubbcode.showUrlAlert = (...args) => {
+      const target = normalizeDestination(args[1]?.href);
+      if (target) window2.open(target, "_blank", "noopener");
+    };
   }
   function enable360DocLinks({ document }) {
     document.addEventListener("click", (event) => {
@@ -349,6 +356,13 @@
   function enable2LibraLinks({ document, url }) {
     document.addEventListener("click", (event) => {
       const link = event.target.closest?.("a[href]");
+      if (!link || !/^https?:$/.test(link.protocol) || link.origin === url.origin) return;
+      event.stopPropagation();
+    }, true);
+  }
+  function enableAliyunHelpLinks({ document, url }) {
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest?.(".markdown-body a[href]");
       if (!link || !/^https?:$/.test(link.protocol) || link.origin === url.origin) return;
       event.stopPropagation();
     }, true);
@@ -413,6 +427,7 @@
   // src/rules/custom.js
   var customRules = [
     { id: "2libra", host: "2libra.com", path: /^\//, handler: enable2LibraLinks },
+    { id: "aliyun-help", runAt: "start", host: "help.aliyun.com", path: /^\//, handler: enableAliyunHelpLinks },
     { id: "acgrip", host: "bbs.acgrip.com", path: /^\//, handler: removeFwinDialog },
     { id: "blzxteam", host: "blzxteam.com", path: "/gowild.htm", handler: redirectFromElement("div._2VEbEOHfDtVWiQAJxSIrVi_0", "title") },
     { id: "bookmarkearth", host: "www.bookmarkearth.com", path: /^\/view\//, handler: redirectFromElement("p.link") },
